@@ -1,0 +1,285 @@
+1)Connection con = DriverManager.getConnection(url, username, password);
+
+PreparedStatement ps =
+    con.prepareStatement("SELECT * FROM users WHERE id = ?");
+
+ps.setInt(1, 10);
+
+ResultSet rs = ps.executeQuery();
+
+while (rs.next()) {
+    System.out.println(rs.getString("name"));
+}
+-------------------------------------------------------------------------------------------------------------------------
+2) orm (object relational mapping)
+Java Object              Database
+-----------              --------
+User                     users
+user.id                  users.id
+user.name                users.name
+user.age                 users.age
+SELECT * FROM users WHERE id = 10; insted of this we write User user = entityManager.find(User.class, 10); and orm generates the sql for us
+--------------------------------------------------------------------------------------------------------------------------------------
+3)JPA
+JPA defines:
+"How should Java applications map objects to relational databases?"
+JPA is a specification, not an implementation.
+It defines things like:
+@Entity
+@Id
+@OneToMany
+@ManyToOne
+But JPA itself doesn't actually perform the database operations.
+----------------------------------------------------------------------------------------------
+4)4. What is Hibernate?
+Hibernate is an implementation of JPA.
+==>JPA is a specification that defines APIs and rules for ORM in Java, 
+whereas Hibernate is an ORM framework and one of the most widely used implementations of the JPA specification.
+------------------------------------------------------------------------------------------------------------------
+5. Entity
+An entity is a Java class whose objects are mapped to rows in a database table.
+@Entity
+public class User {                 
+    @Id==> tells JPA:This field uniquely identifies an entity.
+    private Long id;
+    private String name;         
+    private int age;
+}
+users db ==> id | name| age
+User user = new User(1L, "John", 20); object
+---------------------------------------------------------------------------------------
+6) Table
+@Entity
+@Table(name = "users")
+public class User {
+}
+--------------------------------------
+7)ManyToOne vs OneToMany
+one user many order   (from user perspective onetomany)
+many order one user
+___________________________________________________________________
+example
+class User {
+    @OneToMany
+    List<Order> orders;
+}
+class Order {
+    @ManyToOne
+    User user;
+}
+The database foreign key is:orders.user_id
+Therefore Order is usually the owning side because it contains the foreign key.
+
+You normally write:
+@ManyToOne
+@JoinColumn(name = "user_id")
+private User user;
+
+And on User:
+@OneToMany(mappedBy = "user")
+private List<Order> orders;
+
+What does mappedBy mean?
+It tells JPA:
+"The other entity owns/manages this relationship."
+------------------------------------------------------------------------------------------------
+8)EAGER loading==>Load the relationship immediately.
+@ManyToOne(fetch = FetchType.EAGER)
+private User user;
+____________________________________________________________________________________________
+9)LAZY loading==>Don't fetch the related object until it is actually needed.
+@OneToMany(fetch = FetchType.LAZY)
+private List<Order> orders;
+
+==>Lazy loading delays loading an association until it is accessed, which can reduce unnecessary database queries and memory usage.
+Eager loading loads the association immediately and can cause unnecessary data fetching.
+
+==>JPA defaults:
+@OneToMany → LAZY
+@ManyToMany → LAZY
+@ManyToOne → EAGER
+@OneToOne → EAGER
+___________________________________________________________________________________________________________________________________
+10)cascade
+You save a User.
+Do you also want Hibernate to save its Orders automatically?
+That's where cascade comes in.
+example- 
+@OneToMany(cascade = CascadeType.ALL)
+private List<Order> orders;
+___________________________________________________________
+11) cascade types
+CascadeType.PERSIST
+CascadeType.MERGE
+CascadeType.REMOVE
+CascadeType.REFRESH
+CascadeType.DETACH
+CascadeType.ALL
+_____________________________________________
+12)orphanRemoval
+Means:
+If a child is removed from the parent's relationship, delete that child entity from the database.
+
+ex--@OneToMany(
+    cascade = CascadeType.ALL,
+    orphanRemoval = true
+)
+private List<Order> orders;
+________________________________________________
+13). Entity Lifecycle(not done)
+
+This is very important for interviews.
+___________________________________________
+14)What does @Transactional do?
+
+It tells Spring:
+Execute this method within a transaction.
+_________________________________________
+28. Why is transaction important for JPA?
+Because operations such as:
+persist
+update
+delete
+flush
+are normally performed within a transaction.
+Also, lazy loading is closely related to the persistence context/transaction lifecycle.
+_____________________________________________________________________________________
+29. Flush vs Commit
+Java objects
+     ↓
+Persistence Context
+     ↓ flush
+SQL sent to DB
+-------------------
+BEGIN
+ ↓
+SQL operations
+ ↓
+COMMIT
+Another good interview question.
+___________________________________________________
+30)JPQL = Java Persistence Query Language.
+It looks like SQL but operates on entities and their fields, not directly on tables and columns.
+ex--SELECT u FROM User u WHERE u.name = :name
+Hibernate translates JPQL into SQL.
+_________________________________________________________________________________________________
+31)spring data jpa 
+public interface UserRepository
+        extends JpaRepository<User, Long> {
+}
+and then 
+userRepository.findById(1L);
+Spring Data JPA generates the required query.
+___________________________________________________
+32)N+1 problem
+1 query → fetch users
+100 queries → fetch orders for each user
+Usually because of lazy relationships.
+
+to solve this 
+==>JOIN FETCH
+JPQL:
+@Query("""
+    SELECT DISTINCT u
+    FROM User u
+    JOIN FETCH u.orders
+""")
+List<User> findUsersWithOrders();
+
+This can fetch users and orders in a single query.
+_________________________________________________________
+33)pagination
+
+Spring Data JPA:
+Page<User> findAll(Pageable pageable);
+Then:
+Pageable pageable =
+    PageRequest.of(0, 20);
+
+Page<User> page =
+    userRepository.findAll(pageable);
+===>Pagination limits the amount of data fetched and transferred in one request,
+reducing database load, memory usage, network traffic, and response time.
+-_______________________________________________________________________________
+                    Spring Boot
+                        |
+                  Spring Data JPA
+                        |
+                    JPA API
+                        |
+                    Hibernate
+                        |
+                    EntityManager
+                        |
+                 Persistence Context
+                   /            \
+             1st-level         Dirty
+               cache          checking
+                   |
+                 JDBC
+                   |
+                  SQL
+                   |
+                Database
+_________________________________________________________________________________
+interview questions
+
+Fundamentals
+What is ORM?
+What is JPA?
+What is Hibernate?
+JPA vs Hibernate?
+JPA vs JDBC?
+What is an entity?
+Why do we need @Id?
+_____________________________-
+Relationships
+Explain @OneToMany.
+Explain @ManyToOne.
+What is the owning side?
+What is mappedBy?
+What is @JoinColumn?
+What is cascade?
+Cascade vs orphan removal?
+Fetching
+Lazy vs eager?
+What are the default fetch types?
+Why is lazy loading generally preferred?
+What is LazyInitializationException?
+________________________________________
+Persistence
+What is Persistence Context?
+What is first-level cache?
+Is first-level cache shared?
+What is dirty checking?
+What is entity lifecycle?
+Transient vs managed vs detached?
+persist() vs merge()?
+remove()?
+What is flush()?
+Queries
+What is JPQL?
+JPQL vs SQL?
+How does Hibernate execute JPQL?
+What is Spring Data JPA?
+What is JpaRepository?
+________________________________________
+Performance
+What is N+1?
+How do you detect N+1?
+How do you solve N+1?
+JOIN FETCH?
+@EntityGraph?
+Why not simply make everything EAGER?
+Transactions
+What is a transaction?
+What does @Transactional do?
+Flush vs commit?
+What happens when an exception occurs?
+Why should database operations be transactional?
+________________________________________________________
+Pagination
+Why do we need pagination?
+How does Pageable work?
+Page vs List?
+What happens at the SQL level?
