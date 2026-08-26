@@ -1,0 +1,267 @@
+1)Request
+ ├── Method
+ ├── URL
+ ├── Headers
+ └── Body
+2)| Method | Typical purpose            |
+| ------ | -------------------------- |
+| GET    | Retrieve                   |
+| POST   | Create / perform an action |
+| PUT    | Replace/update             |
+| PATCH  | Partial update             |
+| DELETE | Delete                     |
+
+POST is generally used to create a new resource or trigger an operation where the server creates/processes something.
+PUT is generally used for an update/replacement and is intended to be idempotent.
+PATCH means Modify part of an existing resource.
+
+3)Response
+ ├── Status Code
+ ├── Headers
+ └── Body
+4)2xx success  200 201 204
+4xx client error 400 401 402 403 404 409 429
+5xx server error 500 502 503
+
+5)Headers
+Headers contain metadata about the request or response.
+ex--Content-Type: application/json
+Authorization: Bearer abc123
+Accept: application/json
+
+6)Path Variable(Use when identifying a specific resource:)
+GET /rides/123
+123 is part of the URL path.
+
+ex--spring:
+@GetMapping("/{rideId}")
+public ResponseEntity<RideResponse> getRideById(
+        @PathVariable String rideId)
+
+7)Query Parameter(Use for filtering/options)
+GET /drivers/nearby?latitude=12.97&longitude=77.59&radius=5
+These are query parameters:
+latitude
+longitude
+radius
+
+ex--
+@RequestParam double latitude
+@RequestParam double longitude
+@RequestParam double radius
+
+8)serialization/deserialization
+json to java object ==> java object to json
+
+9)REST = Representational State Transfer.
+principles
+    "1. Client-Server ==>Client and server are separate."
+    "2.stateless==The server should not rely on stored conversational session state to understand the current request."
+     "3. Uniform Interface==>Clients interact with resources using a consistent interface.
+     "4. Resource-based ==>REST revolves around resources"
+______________________________________________________________________________________________________________________
+my uber project
+Rider
+  |
+  | HTTP
+  ↓
+Ride Service
+  |
+  | Kafka
+  ↓
+Matching Service
+  |
+  | HTTP(So Matching Service makes an HTTP GET request to Location Service)
+  ↓
+Location Service
+____________________________________________________________________________________
+Feign generates the HTTP client implementation.
+
+So:
+
+Matching Service
+       |
+       ↓
+Feign Client
+       |
+       ↓
+HTTP GET
+       |
+       ↓
+Location Service
+_____________________________________________________________
+Idempotency ⭐⭐⭐
+
+This is one of the most important interview concepts.
+
+An operation is idempotent if making it multiple times has the same intended final effect as making it once.
+
+Mathematically:
+
+f(f(x)) = f(x)
+
+==>GET,DELETE,PUT ARE IDEMPOTENT
+==>POST IS NOT(A production system often uses an idempotency key.)
+_____________________________________________________________________________________________________________
+30. API Versioning
+/api/v1/
+For example:
+/api/v1/rides
+/api/v1/locations
+That's URL-based API versioning.
+
+Suppose you make a breaking change.
+You can introduce:
+/api/v2/rides
+while keeping:
+/api/v1/rides
+for existing clients.
+
+This is one of the REST concepts actually visible in your project
+________________________________________________________________________
+33. DTOs
+ project uses DTOs:
+DriverLocationRequest
+NearByDriverResponse
+RideRequest
+RideResponse
+
+That's good architecture.
+
+Why not directly expose entity classes?
+Because API representation and database representation are different concerns.
+_____________________________________________________________________________________________
+              RIDER APP
+                  |
+                  | POST /api/v1/rides/request
+                  | JSON
+                  ↓
+           ┌───────────────┐
+           │ Ride Service  │
+           │ @RestController
+           └───────┬───────┘
+                   |
+                   | create ride
+                   ↓
+                Kafka
+                   |
+                   | ride.requested
+                   ↓
+          ┌──────────────────┐
+          │ Matching Service │
+          └────────┬─────────┘
+                   |
+                   | Feign / HTTP GET
+                   ↓
+          ┌──────────────────┐
+          │ Location Service │
+          └────────┬─────────┘
+                   |
+                   ↓
+                 Redis
+                   |
+             nearby drivers
+                   |
+                   ↓
+          Matching Service
+                   |
+                   ↓
+                 Kafka
+                   |
+                   ↓
+             Ride Service
+                   |
+                   ↓
+              Ride updated
+______________________________________________________________________________
+And then the five questions most likely to expose whether you actually understand your project:
+
+"Why did you use Kafka here instead of REST?"
+
+"What happens if Location Service is down?"
+
+"What happens if the same ride request is received twice?"
+
+"How do you prevent two drivers from accepting the same ride?"
+
+"Explain your entire ride-request flow from the client to the final driver matching."
+_______________________________________________________________________________________________
+🔴 REST + Security
+How would you secure your REST APIs?
+What is authentication?
+What is authorization?
+What is the difference between authentication and authorization?
+How does JWT authentication work?
+Where should a client send a JWT?
+Why use the Authorization: Bearer header?
+How would you prevent a rider from modifying another rider's ride?
+How would you implement role-based authorization?
+What is CORS?
+What is CSRF?
+What is the difference between CORS and CSRF?
+Should internal microservice APIs also be authenticated? Why?
+_______________________________________________________________________________
+🔴 Your Uber Project — Location
+How does your application find nearby drivers?
+Why are latitude and longitude passed as query parameters?
+What does the radius parameter represent?
+Why is finding nearby drivers different from a normal database query?
+Why did you use Redis for driver locations?
+Why not store live driver locations only in PostgreSQL/MySQL?
+How frequently should driver location be updated?
+What happens if thousands of drivers update their location simultaneously?
+How would you scale the location service?
+How would you find the nearest drivers efficiently?
+_____________________________________________________________________________
+🔴 Your Uber Project — Distributed Systems
+What happens if one microservice goes down?
+What happens if Kafka is temporarily unavailable?
+What happens if Kafka delivers the same message twice?
+How would you make your Kafka consumers idempotent?
+What happens if Ride Service crashes after publishing an event?
+What happens if Matching Service crashes after receiving an event?
+How would you prevent duplicate ride matching?
+How would you handle network failures between microservices?
+How would you implement retries?
+What is exponential backoff?
+What is a circuit breaker?
+What is service discovery?
+How would you load balance requests between multiple instances of Location Service?
+What is the difference between synchronous and asynchronous communication?
+Is REST synchronous or asynchronous?
+Is Kafka synchronous or asynchronous?
+______________________________________________________________________________________
+🔴 Your Uber Project — Direct Interview Questions
+
+These are especially important because an interviewer can open your GitHub and ask you these.
+Explain your Uber project architecture.
+Why did you divide the project into multiple microservices?
+What services are present in your project?
+What is the responsibility of Ride Service?
+What is the responsibility of Location Service?
+What is the responsibility of Matching Service?
+Why did you separate Matching Service from Ride Service?
+How does Ride Service communicate with Matching Service?
+How does Matching Service communicate with Location Service?
+Why did you use REST for communication between Matching and Location Service?
+Why did you use Kafka between services instead of REST everywhere?
+When would you choose REST over Kafka?
+When would you choose Kafka over REST?
+What happens when a rider requests a ride? Explain the complete flow.
+___________________________________________________________________________________________________
+🔴 Your Uber Project — Feign
+What is OpenFeign?
+Why did you use Feign?
+What is @FeignClient?
+How does a Feign client work internally?
+Why use Feign instead of manually making HTTP requests?
+What is the difference between Feign and RestTemplate?
+What is the difference between Feign and WebClient?
+What happens if Location Service is down?
+What happens if Location Service takes 30 seconds to respond?
+How would you configure a timeout for Feign?
+Would you retry a failed Feign request?
+When can retries be dangerous?
+How would you implement a circuit breaker?
+What is a fallback?
+What happens if Matching Service cannot reach Location Service?
