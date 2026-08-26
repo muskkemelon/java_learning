@@ -1,0 +1,47 @@
+1)Authentication==Who are you?(JWT primarily helps the server establish authentication across requests.)
+2)Authorization==What are you allowed to do?
+________________________________________________________________________________________________________________________
+PHASE 1
+LOGIN
+ ↓
+Verify credentials
+ ↓
+Generate JWT
+ ↓
+Send JWT to client
+
+PHASE 2
+EVERY FUTURE REQUEST
+ ↓
+Client sends JWT
+ ↓
+Spring Security validates JWT
+ ↓
+Identify user
+ ↓
+Check permissions
+ ↓
+Controller executes
+_________________________________________________________________________________________________
+Conceptually:                   step1==>user comes and ==> POST /api/v1/auth/register==> and password hash is stored in the db
+                                step2==>user login==> POST /api/v1/auth/login==>refer conceptually..
+
+AuthenticationManager
+        |
+        ↓
+"Is this username/password valid?"
+        |
+        ↓
+UserDetailsService
+        |
+        ↓
+Database
+_______________________________________________________________________________________________________________________
+4)jwt has 3 parts
+HEADER.PAYLOAD.SIGNATURE
+Header==>Contains information about how the JWT was signed.
+alg = signing algorithm
+typ = JWT
+Payload==>Contains claims.
+sub,iss,aud,iat,exp
+signature==>Was this token actually signed by a trusted authority, and has its signed content been altered?
