@@ -1,0 +1,5 @@
+PS==>Design a system to find the shortest path between two locations, similar to
+Google Maps. Design with uninformed search algorithm and informed search
+algorithm and analyse the result. Create a graph of at least 8–10 cities/nodes
+Define: Distance between nodes (edge cost) Heuristic values (straight-line
+distance to goal)
